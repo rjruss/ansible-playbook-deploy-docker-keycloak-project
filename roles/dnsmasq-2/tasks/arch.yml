@@ -1,0 +1,92 @@
+---
+- name: Arch | ensure systemd-resolved disabled
+  ansible.builtin.systemd:
+    name: systemd-resolved
+    state: stopped
+    enabled: no
+  ignore_errors: true
+
+#- name: Arch | ensure NetworkManager is disabled
+#  ansible.builtin.systemd:
+#    name: NetworkManager
+#    state: stopped
+#    enabled: no
+#  ignore_errors: true
+
+- name: Arch | Disable DNS handling in NetworkManager
+  ansible.builtin.copy:
+    dest: /etc/NetworkManager/conf.d/10-dns.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [main]
+      dns=none
+  notify: restart NetworkManager
+  ignore_errors: true
+
+- name: Arch | remove existing resolv.conf (may be symlink)
+  ansible.builtin.file:
+    path: /etc/resolv.conf
+    state: absent
+
+- name: Update additional dnsmasq hosts
+  template:
+    src: banner_add_hosts.j2
+    dest:
+      /etc/banner_add_hosts
+      #  notify: reload dnsmasq
+
+- name: Arch | configure resolv.conf
+  ansible.builtin.copy:
+    content: |
+      nameserver 127.0.0.1
+    dest: /etc/resolv.conf
+    mode: "0644"
+
+- name: Arch | configure dnsmasq
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
+    dest: /etc/dnsmasq.conf
+#  notify: restart dnsmasq
+
+- name: Arch | ensure dnsmasq running
+  ansible.builtin.systemd:
+
+- name: Arch | remove existing resolv.conf (may be symlink)
+  ansible.builtin.file:
+    path: /etc/resolv.conf
+    state: absent
+
+- name: Update additional dnsmasq hosts
+  template:
+    src: banner_add_hosts.j2
+    dest:
+      /etc/banner_add_hosts
+      #  notify: reload dnsmasq
+
+- name: Arch | configure resolv.conf
+  ansible.builtin.copy:
+    content: |
+      nameserver 127.0.0.1
+    dest: /etc/resolv.conf
+    mode: "0644"
+
+- name: Arch | configure dnsmasq
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
+    dest: /etc/dnsmasq.conf
+#  notify: restart dnsmasq
+
+- name: Arch | ensure dnsmasq running
+  ansible.builtin.systemd:
+    name: dnsmasq
+    state: restarted
+    enabled: yes
+
+- name: Arch | ensure systemd-networkd enabled
+  ansible.builtin.systemd:
+    name: systemd-networkd
+    state: restarted
+    enabled: yes
+  ignore_errors: true

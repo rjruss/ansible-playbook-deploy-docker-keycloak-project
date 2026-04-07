@@ -1,0 +1,45 @@
+---
+
+
+# 1. Check Ubuntu/Debian
+- name: Check for reboot file (Debian/Ubuntu)
+  ansible.builtin.stat:
+    path: /var/run/reboot-required
+  register: debian_reboot_file
+
+# 2. Check RHEL/Alma
+- name: Check for reboot hint (RedHat)
+  ansible.builtin.command: dnf needs-restarting -r
+  register: rhel_reboot_hint
+  failed_when: false
+  changed_when: false
+  when: ansible_os_family == "RedHat"
+
+# 3. Comprehensive Arch Check (Handles linux, lts, ec2, etc.)
+- name: Check if running kernel modules still exist (Arch)
+  ansible.builtin.stat:
+    path: "/usr/lib/modules/{{ ansible_kernel }}"
+  register: arch_kernel_modules
+  when: ansible_os_family == "Archlinux"
+
+- name: Check Kernel
+  debug:
+    msg: |
+      depreciated_way_to_get_kernel: {{ ansible_kernel }}
+      new_way_to_get_kernel:  {{ ansible_facts.kernel }}
+      OS_family: {{ ansible_os_family }}
+      Architecture: {{ ansible_architecture }}
+      Arch_Module: {{ arch_kernel_modules }}
+
+
+# 5. Final Combined Reboot Logic
+- name: Execute reboot if required or forced
+  ansible.builtin.reboot:
+    msg: "Reboot triggered by Ansible"
+    post_reboot_delay: 30
+  when: >
+    (force_reboot | default(false) | bool) or
+    (debian_reboot_file.stat.exists | default(false)) or
+    (rhel_reboot_hint.rc | default(0) == 1) or
+    (ansible_os_family == "Archlinux"
+     and not arch_kernel_modules.stat.exists)

@@ -1,0 +1,7 @@
+---
+- name: Windows play
+  hosts: windows
+  gather_facts: yes
+  tasks:
+    - include_role:
+        name: windows_base

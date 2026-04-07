@@ -1,0 +1,7 @@
+kernel_modules_required:
+  - overlay
+  - br_netfilter
+
+sysctl_checks:
+  - name: net.bridge.bridge-nf-call-iptables
+

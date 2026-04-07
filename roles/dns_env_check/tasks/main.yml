@@ -1,0 +1,102 @@
+---
+
+# 2. Collect server IPv4 addresses
+- name: Collect server IPv4 addresses
+  ansible.builtin.set_fact:
+    server_ips: >-
+      {{
+        ansible_interfaces
+        | map('extract', ansible_facts)
+        | selectattr('device', 'defined')
+        | map(attribute='ipv4.address')
+        | select('defined')
+        | list
+      }}
+
+# 3. Extract *_HOST variables from compose files
+- name: Find *_HOST variables in compose files
+  ansible.builtin.shell: >
+    grep -ho '{.*_HOST}' {{ compose_file_dir }}/*.yml
+    | sed 's/[{}]//g'
+    | sort -u
+  args:
+    executable: /bin/bash
+  register: host_vars
+  changed_when: false
+
+
+- name: output hosts
+  debug:
+    msg: "{{ host_vars.stdout_lines }}"
+
+
+# 4. Initialise report buckets
+- name: Initialise DNS report lists
+  ansible.builtin.set_fact:
+    dns_success: []
+    dns_warning: []
+    dns_error: []
+
+# 5. Validate DNS entries on {{ resolution_method }} (looped include)
+- name: "Validate DNS entries on {{ resolution_method }}"
+  ansible.builtin.include_tasks: validate_host_on_{{ resolution_method }}.yml
+  loop: "{{ host_vars.stdout_lines }}"
+  loop_control:
+    loop_var: host_var
+
+# 6. Print final report
+- name: DNS Check Report
+  ansible.builtin.debug:
+    msg: |
+      ===== DNS CHECK REPORT =====
+
+      SUCCESS:
+      {{ dns_success | default([]) | join('\n') }}
+
+      WARNINGS:
+      {{ dns_warning | default([]) | join('\n') }}
+
+      ERRORS:
+      {{ dns_error | default([]) | join('\n') }}
+
+- name: Build per-host DNS report
+  ansible.builtin.set_fact:
+    dns_report: |
+      Host: {{ inventory_hostname }}
+
+      SUCCESS:
+      {% for item in dns_success | default([]) %}
+      - {{ item }}
+      {% else %}(none){% endfor %}
+
+      WARNINGS:
+      {% for item in dns_warning | default([]) %}
+      - {{ item }}
+      {% else %}(none){% endfor %}
+
+      ERRORS:
+      {% for item in dns_error | default([]) %}
+      - {{ item }}
+      {% else %}(none){% endfor %}
+
+- name: Write fleet DNS report
+  ansible.builtin.copy:
+    dest: ./dns_check_report.txt
+    content: |
+      # Report Generated at: {{ ansible_date_time.iso8601 }}
+      {% for host in ansible_play_hosts %}
+      {{ hostvars[host].dns_report }}
+      {% endfor %}
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+
+# 7. Fail play only if errors exist
+- name: Fail play if DNS errors detected
+  ansible.builtin.fail:
+    msg: "DNS validation failed – see report above."
+  when: dns_error | length > 0
+
+
+

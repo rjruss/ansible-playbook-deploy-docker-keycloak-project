@@ -1,0 +1,19 @@
+---
+- name: Apply baseline to all hosts
+  hosts: all
+  gather_facts: yes
+  roles:
+    - reboot_role
+# vars:
+#   force_reboot: true
+#
+#- name: Linux baseline
+#  hosts: linux_docker
+#  become: true
+#  roles:
+#
+#      #- name: Windows baseline
+#      #  hosts: windows
+#      #  roles:
+#      #    - windows_base
+#      #    - security_updates

@@ -1,0 +1,34 @@
+---
+- name: Validate UID and system user consistency
+  fail:
+    msg: "Inconsistent user definition: {{ item.username }} has UID {{ item.uid }}. System users should have UID < 1000."
+  loop: "{{ users_to_manage }}"
+  when: 
+    - (item.system | bool and item.uid | int >= 1000) or (not item.system | bool and item.uid | int < 1000)
+
+- name: Ensure groups with specific GIDs exist
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid | default(omit) }}"
+    state: present
+  loop: "{{ groups_to_manage | default([]) }}"
+
+# This looks at every 'groups' entry in your list, splits by comma (if multiple), and creates them.
+- name: Ensure required groups exist
+  ansible.builtin.group:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ users_to_manage | map(attribute='groups') | join(',') | split(',') | unique | select | list }}"
+
+- name: Manage users on the system
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    uid: "{{ item.uid }}"
+    home: "{{ item.home }}"
+    group: "{{ item.group }}"
+    groups: "{{ item.groups }}"
+    append: yes # Recommended: adds to groups without removing existing ones
+    system: "{{ item.system }}"
+    state: present
+    shell: "{{ item.shell }}"
+  loop: "{{ users_to_manage }}"

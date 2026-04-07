@@ -1,0 +1,14 @@
+- hosts: all
+  gather_facts: true
+  vars_files:
+      - ../vars/global_overrides.yml
+      - ../vars/docker_shared_vars_keycloak.yml
+  roles:
+    - common  # installs dnsmasq package
+    - role: dnsmasq-2
+      vars:
+        dnsmasq_nameservers:
+          - 10.10.50.2
+          - 8.8.8.8
+        dnsmasq_domain: rjruss.org
+          #        domain: rjruss.org

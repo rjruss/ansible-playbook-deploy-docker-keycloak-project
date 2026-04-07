@@ -1,0 +1,4 @@
+PW="testing123"
+LDAP_PW="testing123!"
+WEB_ANSIBLE="ansible123"
+WEB_TERRAFORM="terraform123"

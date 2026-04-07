@@ -1,0 +1,4 @@
+host,os_family,overlay_module_status,br_netfilter_module_status,iptables_sysctl_value
+{% for host in groups['all'] %}
+{{ host }},{{ hostvars[host]['ansible_facts']['ansible_os_family'] }},{{ hostvars[host]['overlay_status'] }},{{ hostvars[host]['br_netfilter_status'] }},{{ hostvars[host]['iptables_sysctl_value'] }}
+{% endfor %}

@@ -1,0 +1,13 @@
+- name: Find compose files on the local controller
+  # delegate_to: localhost
+  become: true
+  find:
+    paths: "{{ compose_file_dir }}"
+    patterns: "{{ compose_file_pattern }}"
+  register: found_files
+
+- name: Loop through found compose files
+  include_tasks: volume_tasks.yml
+  loop: "{{ found_files.files }}"
+  loop_control:
+    loop_var: current_file

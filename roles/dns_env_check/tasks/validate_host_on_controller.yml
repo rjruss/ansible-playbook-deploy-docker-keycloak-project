@@ -1,0 +1,114 @@
+---
+- name: Read .env file from remote host
+  ansible.builtin.slurp:
+    src: "{{ env_file_path }}"
+  register: env_file_raw
+
+- name: Parse .env into facts
+  ansible.builtin.set_fact:
+    env_vars: >-
+      {{ dict(
+        (env_file_raw.content | b64decode).splitlines()
+        | select('match', '^[A-Za-z_][A-Za-z0-9_]*=')
+        | map('split', '=', 1)
+      ) }}
+
+- name: Build FQDN
+  ansible.builtin.set_fact:
+    fqdn: >-
+      {{ env_vars[host_var] if env_vars[host_var] is search(domain)
+         else env_vars[host_var] ~ '.' ~ domain }}
+  when:
+    - env_vars[host_var] is not search('https://')
+    - env_vars[host_var] is not search('http://')
+
+- name: Count references to value in remote YAML files
+  ansible.builtin.shell: |
+    grep -l "{{ host_var }}" *.yml 2>/dev/null | wc -l
+  args:
+    chdir: "{{ compose_file_dir }}"
+  register: reference_count_raw
+  changed_when: false
+  when:
+    - env_vars[host_var] is not search('https://')
+    - env_vars[host_var] is not search('http://')
+
+- name: Store reference count
+  ansible.builtin.set_fact:
+    reference_count: "{{ reference_count_raw.stdout | int }}"
+  when:
+    - env_vars[host_var] is not search('https://')
+    - env_vars[host_var] is not search('http://')
+
+- name: Resolve DNS
+  ansible.builtin.set_fact:
+    dig_result_raw: "{{ query('community.general.dig', fqdn, 'qtype=A') }}"
+
+- name: Normalize dig result for subsequent tasks
+  ansible.builtin.set_fact:
+    dig_result:
+      answer: "{{ dig_result_raw | map('community.general.dict_kv', 'value') | list }}"
+
+- name: Check resolution on the remote host itself
+  ansible.builtin.command: "getent hosts {{ fqdn }} | awk '{print $1}' "
+  register: remote_resolve
+  ignore_errors: true
+
+- set_fact:
+    resolved_ip: "{{ remote_resolve.stdout.split()[0] }}"
+  when: remote_resolve.stdout | length > 0
+
+- name: Compute resolves_correctly
+  set_fact:
+    resolves_correctly: "{{ dig_result.answer | map(attribute='value') | intersect(server_ips) | length > 0 }}"
+
+- name: Compute other flags
+  set_fact:
+    resolves_elsewhere: "{{ dig_result.answer | length > 0 and not resolves_correctly }}"
+    fails_to_resolve: "{{ dig_result.answer | length == 0 }}"
+    multiple_refs: "{{ reference_count | int > 1 }}"
+    single_or_no_ref: "{{ reference_count | int <= 1 }}"
+
+- name: Debug comparison
+  debug:
+    msg:
+      - "fqdn: {{ fqdn }}"
+      - "length: {{ dig_result.answer | length }}"
+      - "Cleaned IPs from host: {{ dig_result.answer | map(attribute='value')  }}"
+      - "Target IPs we want: {{ server_ips }}"
+      - "resolves_correctly: {{ resolves_correctly }}"
+      - "resolves_elsewhere: {{ resolves_elsewhere }}"
+      - "fails_to_resolve: {{ fails_to_resolve }}"
+      - "multiple_refs: {{ multiple_refs }}"
+      - "single_or_no_ref: {{ single_or_no_ref }}"
+
+# SUCCESS: Resolves correctly to target IP
+- name: Record success
+  set_fact:
+    dns_success: "{{ dns_success + ['SUCCESS: ' ~ fqdn] }}"
+  when: resolves_correctly
+
+# WARNING: Resolves elsewhere OR fails BUT only referenced once (or not at all)
+- name: Record warning
+  set_fact:
+    dns_warning: "{{ dns_warning + ['WARNING: ' ~ fqdn ~ ' resolves elsewhere but only referenced once'] }}"
+  when:
+    - not resolves_correctly
+    #    - resolves_elsewhere
+    - single_or_no_ref
+
+# ERROR: Fails to resolve AND referenced multiple times
+- name: Record error for DNS failure with multiple refs
+  set_fact:
+    dns_error: "{{ dns_error + ['ERROR: ' ~ fqdn ~ ' does not resolve and is referenced multiple times'] }}"
+  when:
+    - fails_to_resolve
+    - multiple_refs
+
+# ERROR: Resolves elsewhere AND referenced multiple times
+- name: Record error for wrong resolution with multiple refs
+  set_fact:
+    dns_error: "{{ dns_error + ['ERROR: ' ~ fqdn ~ ' resolves to wrong IP and is referenced multiple times'] }}"
+  when:
+    - resolves_elsewhere
+    - multiple_refs

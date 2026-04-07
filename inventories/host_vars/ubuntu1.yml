@@ -1,0 +1,7 @@
+base_host: "hawubby-"
+keycloak_host: "{{ base_host }}keycloak"
+vm_keycloak_proxy_host: "keycloakubby.{{ domain }}"
+vm_proxy_host: "proxyubby.{{ domain }}"
+vm_ansible_proxy_host: "ansibleubby.{{ domain }}"
+vm_terraform_proxy_host: "terraformubby.{{ domain }}"
+vm_gitea_proxy_host: "giteaubby.{{ domain }}"

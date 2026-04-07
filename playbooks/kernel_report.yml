@@ -1,0 +1,9 @@
+---
+- name: Report of Kernel Settings
+  hosts:
+    linux_docker
+    #  serial: 1
+  become: true
+  gather_facts: yes
+  roles:
+    - reports_kernel

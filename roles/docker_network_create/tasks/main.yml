@@ -1,0 +1,41 @@
+- name: Find all relevant compose files on remote
+  become: true
+  ansible.builtin.find:
+    paths: "{{ compose_file_dir }}"
+    patterns: "{{ compose_file_pattern }}"
+  register: found_compose_files
+
+- name: Process networks from compose files
+  include_tasks: tasks/network_tasks.yml
+  loop: "{{ found_compose_files.files }}"
+  loop_control:
+    loop_var: current_file
+
+- name: Identify Only Physical Interface Subnets
+  set_fact:
+    physical_subnets: >-
+      {% set subnets = [] %}
+      {% for iface in ansible_interfaces %}
+        {% set iface_data = vars['ansible_' + iface | replace('-', '_')] %}
+        {% if iface_data.ipv4 is defined
+           and iface_data.type != 'loopback'
+           and iface_data.type != 'bridge'
+           and not iface.startswith('veth')
+           and not iface.startswith('br-')
+           and not iface == 'docker0' %}
+          {% set _ = subnets.append(iface_data.ipv4.address + '/' + iface_data.ipv4.prefix | string) %}
+        {% endif %}
+      {% endfor %}
+      {{ subnets }}
+
+- name: Update .env with combined subnets
+  vars:
+    # Use | from_yaml to turn the string block back into a real list object
+    combined_list: "{{ (docker_subnets_accumulated | default([]) + (physical_subnets | from_yaml)) | unique }}"
+  ansible.builtin.lineinfile:
+    path: "{{ env_file_path }}"
+    regexp: "^VM_ALLOWED_SUBNET="
+    line: "VM_ALLOWED_SUBNET={{ combined_list | join(',') }}"
+    state: present
+    create: yes
+  when: combined_list | length > 0

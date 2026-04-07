@@ -1,0 +1,64 @@
+---
+# empty defaults
+
+# Map the package names required for each OS family
+# Packages are defined here and used in the tasks/ directory
+common_package_map:
+  # For Debian/Ubuntu (ansible_facts['os_family'] == 'Debian')
+  Debian:
+    - curl
+    - wget
+    - vim
+    - python3
+    - python3-pip
+    - python3-requests
+    - python3-docker
+    - tmux
+    - ca-certificates
+    - git
+    - openssl
+    - unzip
+    - htop
+    - dnsutils
+    - jq
+    - dnsmasq
+  
+  # For RedHat/Alma Linux (ansible_facts['os_family'] == 'RedHat')
+  RedHat:
+    - curl
+    - wget
+    - vim-enhanced # Example of a different name for a package
+    - python3
+    - python3-pip
+    - python3-requests
+    - python3-docker
+    - tmux
+    - ca-certificates
+    - git
+    - unzip
+    - openssl
+    - bind-utils
+    - jq
+    - dnsmasq
+
+    
+  # For Arch Linux (ansible_facts['os_family'] == 'Archlinux')
+  Archlinux:
+    - curl
+    - wget
+    - vim
+    - python3
+    - python-pip 
+    - python-requests
+    - python-docker
+    - tmux
+    - ca-certificates
+    - git
+    - openssl
+    - unzip
+    - htop
+    - bind
+    - jq
+    - dnsmasq
+
+

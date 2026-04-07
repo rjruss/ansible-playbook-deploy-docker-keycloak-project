@@ -1,0 +1,9 @@
+---
+- include_tasks: package_install.yml
+
+- name: restart ssh
+  service:
+    name: sshd
+    state: restarted
+  notify:
+    - restart ssh

@@ -1,0 +1,56 @@
+---
+- name: Gather facts
+  ansible.builtin.setup:
+
+- name: Check to debug os_family
+  debug:
+    msg: "Implement platform-specific time sync in their roles. OS family: {{ ansible_facts['os_family'] }}"
+
+
+# roles/common/tasks/package_redhat.yml
+
+- name: Install EPEL repository
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install packages on RedHat-based systems using DNF/YUM
+  ansible.builtin.dnf:
+    # Use the os_family fact to look up the correct list in the map
+    name: "{{ common_package_map[ansible_facts['os_family']] }}" 
+    state: present
+  when: ansible_facts['os_family'] == 'RedHat'
+#
+#
+#
+- name: Install packages on Debian-based systems using APT
+  ansible.builtin.apt:
+    # Use the os_family fact to look up the correct list in the map
+    name: "{{ common_package_map[ansible_facts['os_family']] }}"
+    state: present
+    update_cache: yes
+    lock_timeout: 600
+  when: ansible_facts['os_family'] == 'Debian'
+#
+#
+- name: Ensure Arch Linux keyring is up to date
+  ansible.builtin.pacman:
+    name: archlinux-keyring
+    state: latest
+    update_cache: yes
+  when: ansible_facts['os_family'] == 'Archlinux'
+
+- name: Fully upgrade Arch system (required for rolling release)
+  ansible.builtin.pacman:
+    update_cache: yes
+    upgrade: yes
+  when: ansible_facts['os_family'] == 'Archlinux'
+
+- name: Install packages on Arch-based systems using pacman
+  ansible.builtin.pacman:
+    # Use the os_family fact to look up the correct list in the map
+    name: "{{ common_package_map[ansible_facts['os_family']] }}"
+    state: present
+    update_cache: yes
+  when: ansible_facts['os_family'] == 'Archlinux'

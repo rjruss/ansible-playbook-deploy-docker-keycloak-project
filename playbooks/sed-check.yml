@@ -1,0 +1,12 @@
+---
+- name: Run single task on one host
+  hosts: linux_docker
+  gather_facts: true
+
+  tasks:
+    - name: Disable systemd-resolved stub (Ubuntu specific)
+      lineinfile:
+        path: /etc/systemd/resolved.conf
+        regexp: '^(#\s*)?DNSStubListener=.*'
+        line: 'DNSStubListener=no'
+      when: ansible_distribution == 'Ubuntu'

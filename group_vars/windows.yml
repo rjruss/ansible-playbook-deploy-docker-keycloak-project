@@ -1,0 +1,9 @@
+windows_packages:
+  - name: 7zip
+    choco_name: 7zip
+  - name: git
+    choco_name: git
+
+windows_features:
+  - name: NetFramework45
+    state: present

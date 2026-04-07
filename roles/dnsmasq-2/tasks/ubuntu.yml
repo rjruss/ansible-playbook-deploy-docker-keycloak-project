@@ -1,0 +1,52 @@
+---
+- name: Ubuntu | ensure systemd-resolved enabled
+  ansible.builtin.systemd:
+    name: systemd-resolved
+    state: started
+    enabled: yes
+
+- name: Ubuntu | configure resolved to forward to dnsmasq
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: '^(#\s*)?DNS='
+    line: "DNS=127.0.0.1"
+  notify: restart systemd-resolved
+
+- name: Ubuntu | ensure stub listener enabled
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: '^(#\s*)?DNSStubListener='
+    line: "DNSStubListener=yes"
+  notify: restart systemd-resolved
+
+- name: Ubuntu | ensure resolv.conf points to stub
+  ansible.builtin.file:
+    src: /run/systemd/resolve/stub-resolv.conf
+    dest: /etc/resolv.conf
+    state: link
+    force: yes
+
+- name: Update additional dnsmasq hosts
+  template:
+    src: banner_add_hosts.j2
+    dest:
+      /etc/banner_add_hosts
+      #  notify: reload dnsmasq
+
+- name: Ubuntu | configure dnsmasq
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
+    dest: /etc/dnsmasq.conf
+  notify: restart dnsmasq
+
+- name: Ubuntu | ensure dnsmasq running
+  ansible.builtin.systemd:
+    name: dnsmasq
+    state: restarted
+    enabled: yes
+
+- name: Force restart systemd-resolved
+  ansible.builtin.service:
+    name: systemd-resolved
+    state: restarted
+

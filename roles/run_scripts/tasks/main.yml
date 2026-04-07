@@ -1,0 +1,12 @@
+# roles/my_scripts/tasks/main.yml
+- name: Execute scripts in strict order
+  shell: "{{ item.path }} {{ item.args }}"
+  loop: "{{ ordered_scripts }}"
+  become: true
+  become_user: "{{ item.run_as }}"
+  register: script_output
+
+- name: Show output of scripts
+  debug:
+    msg: "Script {{ item.item.name }} returned: {{ item.stdout }}"
+  loop: "{{ script_output.results }}"

@@ -1,0 +1,6 @@
+---
+dnsmasq_nameservers:
+  - 8.8.8.8
+  - 8.8.4.4
+
+dnsmasq_domain: rjruss.org

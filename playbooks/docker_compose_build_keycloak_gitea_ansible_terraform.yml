@@ -1,0 +1,16 @@
+- hosts: all
+  serial: 1
+  gather_facts: true
+  vars_files:
+      - ../vars/global_overrides.yml
+      - ../vars/docker_shared_vars_keycloak.yml
+  roles:
+    - role: common  
+      tags: ["app.all", "common"]
+    - role: reboot_role
+      tags: ["app.all", "reboot"]
+    - role: docker_project_keycloak_gitea_ansible_terraform
+      tags: ["app.all", "docker_project"]
+#      vars:
+#        include_file: "{{ compose_file_dir }}/c_docker_compose.yml"
+#        base_compose_file: "vm-iac-img.yml"

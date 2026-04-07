@@ -1,0 +1,90 @@
+- name: Build Shared Base Image (iac-img)
+  community.docker.docker_image:
+    name: "iac-img"
+    source: build
+    build:
+      path: "{{ compose_file_dir }}"
+      dockerfile: "vm-iac-dockerfile"
+      target: iac-img  # Matches your first stage
+      args:
+        USER_UID: "{{ user_uid }}"
+        USER_GID: "{{ user_gid }}"
+        VM_SHARED_ENV_GROUP: "{{ vm_shared_env_group }}"
+        VM_SHARED_GROUP_NAME: "{{ vm_shared_group_name }}"
+        VM_SHARED_DIR: "{{ vm_shared_dir }}"
+        VM_AGEDIR: "{{ vm_agedir }}"
+        VM_AGEDIR_KEYS: "{{ vm_agedir_keys }}"
+        VM_AGEDIR_INFO: "{{ vm_agedir_info }}"
+        VM_APP_STEP_VERSION: "{{ vm_app_step_version }}"
+    state: present
+  become: true
+  become_user: "{{ local_docker_user }}"
+
+- name: Build Extended Image (iac-extended-img)
+  community.docker.docker_image:
+    name: "iac-extended-img"
+    source: build
+    build:
+      path: "{{ compose_file_dir }}"
+      dockerfile: "vm-iac-dockerfile"
+      target: iac-extended-img  # Matches your final stage
+      args:
+        USER_UID: "{{ user_uid }}"
+        USER_GID: "{{ user_gid }}"
+        VM_SHARED_ENV_GROUP: "{{ vm_shared_env_group }}"
+        VM_SHARED_GROUP_NAME: "{{ vm_shared_group_name }}"
+        VM_SHARED_DIR: "{{ vm_shared_dir }}"
+        VM_AGEDIR: "{{ vm_agedir }}"
+        VM_AGEDIR_KEYS: "{{ vm_agedir_keys }}"
+        VM_AGEDIR_INFO: "{{ vm_agedir_info }}"
+        VM_APP_STEP_VERSION: "{{ vm_app_step_version }}"
+        VM_AWS_VERSION: "{{ vm_aws_version }}"
+        VM_BW_VERSION: "{{ vm_bw_version }}"
+        VM_DOMAIN: "{{ domain }}"
+        VM_PROXY_HOST: "{{ vm_proxy_host }}"
+        VM_KEYCLOAK_PROXY_HOST: "{{ vm_keycloak_proxy_host }}"
+        VM_KEYCLOAK_PROXY_PORT: "{{ vm_keycloak_proxy_port }}"
+        VM_KEYCLOAK_PORT: "{{ vm_keycloak_port }}"
+        VM_ANSIBLE_PROXY_HOST: "{{ vm_ansible_proxy_host }}"
+        VM_TERRAFORM_PROXY_HOST: "{{ vm_terraform_proxy_host }}"
+        VM_GITEA_PROXY_HOST: "{{ vm_gitea_proxy_host }}"
+        KEYCLOAK_HOST: "{{ keycloak_host }}"
+    state: present
+  become: true
+  become_user: "{{ local_docker_user }}"
+
+- name: Find all extracted yaml files
+  find:
+    paths: "{{ compose_file_dir }}"
+    patterns: "{{ compose_file_pattern }}"
+  register: found_files
+  become: true
+  become_user: "{{ local_docker_user }}"
+
+- name: Generate the include compose file
+  copy:
+    dest: "{{ include_file }}"
+    content: |
+      include:
+      {% for file in found_files.files %}
+        - {{ file.path | basename }}
+      {% endfor %}
+  become: true
+  become_user: "{{ local_docker_user }}"
+
+- name: Check if iac-img-extended exists
+  community.docker.docker_image_info:
+    name: iac-img-extended
+  register: iac_extended_img_info
+
+- name: Start services using the generated include
+  community.docker.docker_compose_v2:
+    project_src: "{{ compose_file_dir }}"
+    files: [ "{{ include_file }}" ]
+    state: present
+    build: always
+    remove_orphans: true
+  become: true
+  become_user: "{{ local_docker_user }}"  
+  when: iac_extended_img_info.images | length == 0
+

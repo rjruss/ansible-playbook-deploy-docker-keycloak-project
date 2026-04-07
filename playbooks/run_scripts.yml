@@ -1,0 +1,12 @@
+---
+- name: Apply baseline to all hosts
+  hosts: all
+  gather_facts: yes
+  pre_tasks:
+  - name: Ensure ACL package is installed for become_user
+    ansible.builtin.package:
+      name: acl
+      state: present
+    tags: ["app.all", "always"]
+  roles:
+    - run_scripts

@@ -1,0 +1,38 @@
+---
+- name: distribute any required binaries
+  hosts: linux_docker
+  gather_facts: yes
+  roles:
+    - { role: distribute_binaries, tags: ["copy_binaries"] }
+  vars:
+    local_working_dir: "/srv/playbooks/chatgpt/ansible-project/playbooks/working_dir_binary_files/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    remote_working_dir: "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker/bin"
+    remote_owner: dockeruser3
+    remote_group: dockeruser3
+    docker_project_binary_tools:
+      - name: "SAP_NW_RFC_TOOLS"
+        file_name: "nwrfc750P_13-70002752.zip"
+        dest_path: "{{ remote_working_dir }}"
+        mode: "0774"
+      - name: "Python 3-39"
+        file_name: "pyrfc-3.4-cp39-cp39-linux_x86_64.whl"
+        dest_path: "{{ remote_working_dir }}"
+        mode: "0774"
+      - name: "Python 3-312"
+        file_name: "pyrfc-3.4-cp312-cp312-linux_x86_64.whl"
+        dest_path: "{{ remote_working_dir }}"
+        mode: "0774"
+
+      #    local_docker_volume_base: "/docker1"
+      #    vm_shared_group: "docker"
+#
+#- name: Linux baseline
+#  hosts: linux_docker
+#  become: true
+#  roles:
+#
+#      #- name: Windows baseline
+#      #  hosts: windows
+#      #  roles:
+#      #    - windows_base
+#      #    - security_updates

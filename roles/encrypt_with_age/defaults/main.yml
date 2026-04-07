@@ -1,0 +1,7 @@
+secret_files:
+  - src: ""
+    dest: ""
+    keyfile: ""
+  - src: ""
+    dest: ""
+    keyfile: ""

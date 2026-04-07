@@ -1,0 +1,32 @@
+---
+- name: create docker volumes
+  hosts: linux_docker
+  gather_facts: yes
+  roles:
+    - manage_users
+    - common
+    - { role: docker_volume_create, tags: ["volume"] }
+    - { role: docker_network_create, tags: ["network"] }
+  vars:
+    local_docker_volume_dir: "/docker1"
+    vm_shared_group_name: "sharedenv"
+    docker_volume_suffix: "vol1"
+    compose_file_pattern: "*extracted-compose.yml"
+    compose_file_dir: "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    docker_network_suffix: "net1"
+    env_file_path:
+      "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker/.env"
+
+      #    local_docker_volume_base: "/docker1"
+      #    vm_shared_group: "docker"
+#
+#- name: Linux baseline
+#  hosts: linux_docker
+#  become: true
+#  roles:
+#
+#      #- name: Windows baseline
+#      #  hosts: windows
+#      #  roles:
+#      #    - windows_base
+#      #    - security_updates

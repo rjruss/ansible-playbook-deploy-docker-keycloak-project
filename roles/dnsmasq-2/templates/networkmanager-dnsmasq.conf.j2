@@ -1,0 +1,8 @@
+{% for ns in dnsmasq_nameservers %}
+server={{ ns }}
+{% endfor %}
+
+{% if dnsmasq_domain is defined %}
+domain={{ dnsmasq_domain }}
+local=/{{ dnsmasq_domain }}/
+{% endif %}

@@ -1,0 +1,78 @@
+---
+- name: Ensure the base docker configuration directory exists
+  ansible.builtin.file:
+    path: /srv/docker_config
+    state: directory
+    owner: root
+    group: docker
+    mode: "0775"
+
+#####
+#####
+- name: Create local cert directory
+  ansible.builtin.file:
+    path: "{{ item.ca_cert_dest_dir }}"
+    state: directory
+    owner: root
+    group: docker
+    mode: "0775"
+  loop: "{{ gits_to_clone }}"
+  when: item.git_use_private_ca
+
+- name: Download Private CA Certificate
+  get_url:
+    url: "{{ item.ca_cert_url }}"
+    dest: "{{ item.ca_cert_dest_dir }}/{{ item.ca_cert_name }}.crt"
+    validate_certs: no
+    mode: "0644"
+  loop: "{{ gits_to_clone }}"
+  become: true
+  when: item.git_use_private_ca
+
+#######
+######
+- name: Clone application repositories for users
+  ansible.builtin.git:
+    repo: "{{ item.git_repo }}"
+    dest: "/srv/docker_config/{{ item.git_project_name }}"
+    version: "{{ item.git_branch | default('main') }}"
+    accept_hostkey: yes
+  # The task now ALWAYS runs, but the environment dict is built dynamically
+  environment: "{{ proxy_env if item.git_use_private_ca else {} }}"
+  become: true
+  become_user: "{{ item.clone_user }}"
+  loop: "{{ gits_to_clone }}"
+  vars:
+    proxy_env:
+      GIT_SSL_CAINFO: "{{ item.ca_cert_dest_dir }}/{{ item.ca_cert_name }}.crt"
+
+- name: Deploy application .env
+  ansible.builtin.template:
+    src: .env.j2
+    dest: "/srv/docker_config/{{ item.git_project_name }}/.env"
+    owner: "{{ item.clone_user }}"
+    group: "{{ item.clone_user }}"
+    mode: "0600"
+  loop: "{{ gits_to_clone }}"
+  become: true
+  when: item.distribute_env
+  tags:
+    - update_env
+
+- name: Stop the role here
+  meta: end_role
+
+- name: Clone application repositories for users
+  ansible.builtin.git:
+    repo: "{{ item.git_repo }}"
+    dest: "/srv/docker_config/{{ item.git_project_name }}"
+    version: "{{ item.git_branch | default('main') }}"
+    accept_hostkey: yes
+  environment:
+    GIT_SSL_CAINFO: "{{ item.ca_cert_dest_dir }}/{{ item.ca_cert_name }}.crt"
+  when: item.git_use_private_ca
+  become: true
+  become_user: "{{ item.clone_user }}"
+  loop:
+    "{{ gits_to_clone }}"
+    #  when: item.git_repo is defined

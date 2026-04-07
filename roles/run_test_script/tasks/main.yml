@@ -1,0 +1,5 @@
+- name: Run all script tests
+  include_tasks: run_individual_test.yml
+  loop: "{{ test_scenarios }}"
+  loop_control:
+    loop_var: test_item

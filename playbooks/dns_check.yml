@@ -1,0 +1,28 @@
+---
+- name: create docker volumes
+  hosts: linux_docker
+  vars_files:
+    - ../vars/global_overrides.yml
+    - ../vars/docker_shared_vars_keycloak.yml
+  gather_facts: yes
+  roles:
+    - role: dns_env_check
+      tags: ["dns_check"]
+  vars:
+    resolution_method:
+      "remote"
+
+      # remote / controller
+      #    local_docker_volume_base: "/docker1"
+      #    vm_shared_group: "docker"
+#
+#- name: Linux baseline
+#  hosts: linux_docker
+#  become: true
+#  roles:
+#
+#      #- name: Windows baseline
+#      #  hosts: windows
+#      #  roles:
+#      #    - windows_base
+#      #    - security_updates

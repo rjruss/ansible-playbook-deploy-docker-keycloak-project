@@ -1,0 +1,18 @@
+- name: Read sysctl values
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    state: read
+  loop: "{{ sysctl_checks }}"
+  register: sysctl_results
+  become: true
+  failed_when: false
+
+- name: Build sysctl status map
+  ansible.builtin.set_fact:
+    sysctl_status: >-
+      {{
+        sysctl_status | default({}) |
+        combine({ item.item.name: item.value | default('UNSET') })
+      }}
+  loop: "{{ sysctl_results.results }}"
+

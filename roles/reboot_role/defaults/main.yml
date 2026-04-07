@@ -1,0 +1,3 @@
+---
+# Manual override flag
+force_reboot: false

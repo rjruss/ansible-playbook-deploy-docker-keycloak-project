@@ -1,0 +1,22 @@
+- name: "Running remote script: {{ test_item.script_path }}"
+  shell: "./{{ test_item.script_name }}"
+  register: script_result
+  environment:
+    PATH: "/usr/local/bin:{{ ansible_env.PATH }}"
+  args:
+    chdir: "{{ compose_file_dir }}"
+    executable: /bin/bash
+  become: true
+  become_user: dockeruser1
+
+- name: DEBUG - Show both Out and Error
+  debug:
+    msg:
+      - "STDOUT: {{ script_result.stdout }}"
+      - "STDERR: {{ script_result.stderr }}"
+
+- name: "Validate output for {{ test_item.script_path }}"
+  assert:
+    that:
+      - "test_item.expected_msg in script_result.stdout"
+    fail_msg: "Search string '{{ test_item.expected_msg }}' not found in stdout."

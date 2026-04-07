@@ -1,0 +1,21 @@
+---
+bin_install_path: "/usr/local/bin"
+
+binary_tools:
+  - name: "age"
+    url: "https://dl.filippo.io/age/latest?for=linux/amd64"
+    is_archive: yes
+    strip_components: 1
+    dest_path: "{{ bin_install_path }}"
+
+  - name: "yq"
+    url: "https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64.tar.gz"
+    is_archive: yes
+    strip_components: 0
+    rename_from: "yq_linux_amd64"
+    dest_path: "/usr/bin"
+
+  - name: "kubectl"
+    url: "https://dl.k8s.io/release/v1.30.0/bin/linux/amd64/kubectl"
+    is_archive: no
+    dest_path: "{{ bin_install_path }}"

@@ -1,0 +1,50 @@
+---
+- name: Pre-reqs and build of base systems for docker based Ansible, Terraform, Gitea and Keycloak project
+  hosts: all
+  vars_files:
+    - ../vars/global_overrides.yml
+    - ../vars/docker_shared_vars_keycloak.yml
+  become: true
+  gather_facts: true
+
+  pre_tasks:
+    - name: Ensure ACL package is installed for become_user
+      ansible.builtin.package:
+        name: acl
+        state: present
+      tags: ["app.all", "always"]
+
+  roles:
+    - role: common
+      tags: ["app.all", "base", "onlythese"]
+    - role: security_updates
+      tags: ["app.all", "base", "onlythese"]
+    - role: manual_installs
+      tags: ["app.all", "installs", "onlythese"]
+    - role: docker_install
+      tags: ["app.all", "docker", "onlythese"]
+    - role: reboot_role
+      tags: ["app.all", "reboot", "onlythese"]
+    - role: manage_users
+      tags: ["app.all", "provision", "users", "onlythese"]
+    - role: app_config
+      tags: ["app.all", "deploy", "git", "onlythese"]
+    #- role: distribute_binaries
+    #      tags: ["app.all", "copy_binaries", "finish"]
+    #      vars:
+    #        local_working_dir: "./working_dir_binary_files/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    - role: docker_volume_create
+      tags: ["app.all", "volume", "finish"]
+    - role: docker_network_create
+      tags: ["app.all", "network", "finish"]
+    - role: encrypt_with_age
+      tags: ["app.all", "age", "finish"]
+      vars:
+        local_working_dir: "./working_dir_age_files/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    - role: dnsmasq-2
+      tags: ["app.all", "dnsmasq", "finish"]
+    - role: dns_env_check
+      tags: ["app.all", "dns_check", "finish"]
+#   - role: docker_project_keycloak_gitea_ansible_terraform
+#     tags: ["app.all", "docker_project", "finish"]
+

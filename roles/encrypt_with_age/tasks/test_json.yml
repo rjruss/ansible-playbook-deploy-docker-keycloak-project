@@ -1,0 +1,52 @@
+- name: Convert env files to JSON
+  vars:
+    json_path: "{{ file_item.path }}.json"
+  block: 
+    - name: Read file content
+      delegate_to: localhost
+      become: false
+      ansible.builtin.slurp:
+        src: "{{ file_item.path }}"
+      register: file_content
+      run_once: true
+
+    - name: Build dict from KEY=VALUE lines
+      delegate_to: localhost
+      become: false
+      ansible.builtin.set_fact:
+        env_dict: >-
+          {{
+            env_dict | default({}) |
+            combine({
+              (item.split('=', 1)[0]):
+              (item.split('=', 1)[1]
+                | regex_replace('^\"|\"$', '')
+              )
+            })
+          }}
+      loop: "{{ (file_content.content | b64decode).splitlines() }}"
+      when:
+        - item is match('^[A-Za-z_][A-Za-z0-9_]*=')
+      run_once: true
+
+    - name: Write JSON file
+      delegate_to: localhost
+      become: false
+      ansible.builtin.copy:
+        dest: "{{ json_path }}"
+        content: "{{ env_dict | to_nice_json }}"
+        mode: '0644'
+      run_once: true
+
+    - name: Reset fact for next file
+      ansible.builtin.set_fact:
+        env_dict: {}
+      run_once: true
+
+    #- name: Save to file
+    #  delegate_to: localhost
+    #  become: false
+    #  copy:
+    #    content: "{{ JSON_STRING }}"
+    #    dest: "{{ file_item.path }}.json"
+    #  run_once: true

@@ -1,0 +1,33 @@
+---
+- name: create docker volumes
+  hosts: linux_docker
+  become: true
+  gather_facts: yes
+  roles:
+    - { role: encrypt_with_age, tags: ["age"] }
+  vars:
+    local_working_dir: "/srv/playbooks/chatgpt/ansible-project/playbooks/working_dir_age_files/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    docker_volume_suffix: /docker1
+    docker_key_volume_dir: "{{ docker_volume_suffix }}/vm_iac_keys_vol1"
+    docker_info_volume_dir: "{{ docker_volume_suffix }}/vm_iac_info_vol1"
+    file_owner: "dockeruser3"
+    file_group: "sharedenv"
+    file_mode: "0440"
+    directory_owner: "dockeruser3"
+    directory_group: "sharedenv"
+    directory_mode:
+      "0775"
+
+      #    local_docker_volume_base: "/docker1"
+      #    vm_shared_group: "docker"
+#
+#- name: Linux baseline
+#  hosts: linux_docker
+#  become: true
+#  roles:
+#
+#      #- name: Windows baseline
+#      #  hosts: windows
+#      #  roles:
+#      #    - windows_base
+#      #    - security_updates

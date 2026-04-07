@@ -1,0 +1,19 @@
+---
+- name: Gather facts
+  ansible.builtin.setup:
+
+    #- debug:
+    #    msg:
+    #      codename: "{{ ansible_distribution_codename | default('UNSET') }}"
+    #      release: "{{ ansible_facts['distribution_release'] | default('UNSET') }}"
+    #      distribution: "{{ ansible_facts['distribution'] | default('UNSET') }}"
+
+- name: Kernel module checks
+  ansible.builtin.import_tasks: modules.yml
+
+- name: Sysctl checks
+  ansible.builtin.import_tasks: sysctl.yml
+
+- name: Generate report
+  ansible.builtin.import_tasks: report.yml
+

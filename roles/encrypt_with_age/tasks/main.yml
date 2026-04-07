@@ -1,0 +1,22 @@
+---
+- name: Find all files in the local working directory
+  delegate_to: localhost
+  become: false
+  ansible.builtin.find:
+    paths: "{{ local_working_dir }}"
+    file_type: file
+    patterns: "*"
+    excludes:
+      - "*.json"
+      - "*.age"
+      - "*.info"
+    recurse: no
+  register: found_files
+
+- name: Encrypt and Transfer Files
+  # We loop through the files found in the previous step
+  include_tasks: encrypt_and_send.yml
+    #include_tasks: test_json.yml
+  loop: "{{ found_files.files }}"
+  loop_control:
+    loop_var: file_item

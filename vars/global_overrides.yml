@@ -1,0 +1,102 @@
+local_docker_user: "dockeruser1"
+local_docker_group: "dockeruser1"
+domain: "rjruss.org"
+vm_shared_env_group: "5502"
+vm_shared_group_name: "sharedenv"
+user_uid: "5199"
+user_gid: "5199"
+groups_to_manage:
+  - name: "{{ vm_shared_group_name }}"
+    gid: "{{ vm_shared_env_group }}"
+  - name: "{{ local_docker_group }}"
+    gid: "{{ user_gid }}"
+  - name: "testgroup"
+  - name: "testgroupwithgid"
+    gid: 5555
+users_to_manage:
+  - username: "{{ local_docker_user }}"
+    uid: "{{ user_uid }}"
+    home: "/home/{{ local_docker_user }}"
+    group: "{{ local_docker_group }}"
+    groups: "docker,{{ vm_shared_group_name}}"
+    shell: "/bin/bash"
+    system: no
+remote_working_dir: "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker/bin"
+remote_owner: "{{ local_docker_user }}"
+remote_group: "{{ local_docker_group }}"
+docker_project_binary_tools:
+  - name: "SAP_NW_RFC_TOOLS"
+    file_name: "nwrfc750P_13-70002752.zip"
+    dest_path: "{{ remote_working_dir }}"
+    mode: "0774"
+  - name: "Python 3-39"
+    file_name: "pyrfc-3.4-cp39-cp39-linux_x86_64.whl"
+    dest_path: "{{ remote_working_dir }}"
+    mode: "0774"
+  - name: "Python 3-312"
+    file_name: "pyrfc-3.4-cp312-cp312-linux_x86_64.whl"
+    dest_path: "{{ remote_working_dir }}"
+    mode: "0774"
+local_docker_volume_dir: "/docker1"
+docker_volume_suffix: "vol1"
+compose_file_pattern: "*extracted-compose.yml"
+compose_file_dir: "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+docker_network_suffix: "net1"
+env_file_path: "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker/.env"
+docker_volume_prefix: "/docker1"
+docker_key_volume_dir: "{{ docker_volume_prefix }}/vm_iac_keys_vol1"
+docker_info_volume_dir: "{{ docker_volume_prefix }}/vm_iac_info_vol1"
+file_owner: "{{ local_docker_user }}"
+file_group: "{{ local_docker_group }}"
+file_mode: "0440"
+directory_owner: "{{ local_docker_user }}"
+directory_group: "{{ vm_shared_group_name }}"
+directory_mode: "0775"
+gits_to_clone:
+  #  - clone_user: "{{ local_docker_user }}"
+  #    distribute_env: true
+  #    git_project_name: "ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+  #    git_repo: "https://hawgitea.rjruss.org:3000/robert/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+  #    git_branch: "main"
+  #    git_use_private_ca: true
+  #    git_cert_name: "hawdev_gitea"
+  #    git_cert_dir: "/srv/certs"
+  #    ca_cert_url: "https://hawdev.rjruss.org:9000/roots.pem"
+  #    ca_cert_name: "hawdev_gitea"
+  #    ca_cert_dest_dir: "/srv/certs"
+  - clone_user: "{{ local_docker_user }}"
+    distribute_env: true
+    git_project_name: "ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    git_repo: "https://github.com/rjruss/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker"
+    git_branch: "main"
+    git_use_private_ca: false
+#  - clone_user: "{{ local_docker_user }}"
+#    distribute_env: false
+#    git_project_name: "age"
+#    git_repo: "https://github.com/FiloSottile/age"
+#    git_branch: "main"
+#    git_use_private_ca: false
+bin_install_path: "/usr/local/bin"
+binary_tools:
+  - name: "age"
+    url: "https://dl.filippo.io/age/latest?for=linux/amd64"
+    is_archive: yes
+    strip_components: 1
+    dest_path: "{{ bin_install_path }}"
+  - name: "yq"
+    url: "https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64.tar.gz"
+    is_archive: yes
+    strip_components: 0
+    rename_from: "yq_linux_amd64"
+    dest_path: "/usr/bin"
+  - name: "kubectl"
+    url: "https://dl.k8s.io/release/v1.30.0/bin/linux/amd64/kubectl"
+    is_archive: no
+    dest_path: "{{ bin_install_path }}"
+dnsmasq_nameservers:
+  - 10.10.50.2
+  - 8.8.8.8
+dnsmasq_domain: "{{ domain }}"
+resolution_method: "remote"
+include_file: "{{ compose_file_dir }}/c_docker_compose.yml"
+base_compose_file: "vm-iac-img.yml"

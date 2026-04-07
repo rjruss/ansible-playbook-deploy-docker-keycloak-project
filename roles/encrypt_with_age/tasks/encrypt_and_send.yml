@@ -1,0 +1,124 @@
+- name: Convert env files to JSON
+  vars:
+    json_path: "{{ file_item.path }}.json"
+  block:
+    - name: Read file content
+      delegate_to: localhost
+      become: false
+      ansible.builtin.slurp:
+        src: "{{ file_item.path }}"
+      register: file_content
+      run_once: true
+
+    - name: Build dict from KEY=VALUE lines
+      delegate_to: localhost
+      become: false
+      ansible.builtin.set_fact:
+        env_dict: >-
+          {{
+            env_dict | default({}) |
+            combine({
+              (item.split('=', 1)[0]):
+              (item.split('=', 1)[1]
+                | regex_replace('^\"|\"$', '')
+              )
+            })
+          }}
+      loop: "{{ (file_content.content | b64decode).splitlines() }}"
+      when:
+        - item is match('^[A-Za-z_][A-Za-z0-9_]*=')
+      run_once: true
+
+    - name: Write JSON file
+      delegate_to: localhost
+      become: false
+      ansible.builtin.copy:
+        dest: "{{ json_path }}"
+        content: "{{ env_dict | to_nice_json }}"
+        mode: "0644"
+      run_once: true
+
+    - name: Reset fact for next file
+      ansible.builtin.set_fact:
+        env_dict: {}
+      run_once: true
+
+    #  Generate a unique key for this specific file
+    - name: "Generate unique age key for {{ file_item.path | basename }}"
+      delegate_to: localhost
+      become: false
+      ansible.builtin.shell: >
+        age-keygen -o "{{ file_item.path }}.age"
+      register: keygen_output
+      run_once: true
+
+    #  Extract the Public Key from the generated file to use in the next step
+    # age-keygen outputs the public key to stdout or you can parse the file
+    - name: "Read the public key"
+      delegate_to: localhost
+      become: false
+      ansible.builtin.shell: >
+        grep "public key:" "{{ file_item.path }}.age" | awk '{print $NF}'
+      register: public_key_raw
+      run_once: true
+
+    #  Encrypt the file using its specific key
+    - name: "Encrypting {{ file_item.path }}"
+      delegate_to: localhost
+      become: false
+      ansible.builtin.shell: >
+        age -r {{ public_key_raw.stdout }} -o {{ file_item.path }}.info "{{ file_item.path }}.json"
+      run_once: true
+
+#    - debug:
+#        msg:
+#          # "{{ keygen_output }}"
+#          #      public_key: "{{ public_key_raw.stdout }}"
+#          keys: ."{{ file_item.path | basename }}.age"
+#          age:
+#            ."{{ file_item.path | basename }}.info"
+#            #     distribution: "{{ ansible_facts['distribution'] | default('UNSET') }}"
+#      run_once: true
+#        #  no_log: true
+
+#  mkdir
+- name: Ensure the base docker configuration directory exists
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ directory_owner }}"
+    group: "{{ directory_group }}"
+    mode: "{{ directory_mode }}"
+  loop:
+    - { path: "{{ docker_key_volume_dir }}/.{{ file_item.path | basename }}" }
+    - { path: "{{ docker_info_volume_dir }}/.{{ file_item.path | basename }}" }
+
+#  Transfer both the Encrypted File AND the Secret Key to the target
+- name: "Transferring encrypted file and key to target"
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: "{{ file_owner }}"
+    group: "{{ file_group }}"
+    mode: "{{ file_mode }}"
+  loop:
+    - {
+        src: "{{ file_item.path }}.info",
+        dest: "{{ docker_info_volume_dir }}/.{{ file_item.path | basename }}/.{{ file_item.path | basename }}",
+      }
+    - {
+        src: "{{ file_item.path }}.age",
+        dest: "{{ docker_key_volume_dir }}/.{{ file_item.path | basename }}/{{ file_item.path | basename }}.age",
+      }
+
+#  Cleanup Controller (Original, Temp Age, and Temp Key)
+- name: "Securely cleaning up controller"
+  delegate_to: localhost
+  become: false
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ file_item.path }}.info"
+    - "{{ file_item.path }}.age"
+    - "{{ file_item.path }}.json"

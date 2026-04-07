@@ -1,0 +1,42 @@
+---
+- name: Ensure Docker service is started and enabled
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: yes
+
+- name: Read remote file content
+  ansible.builtin.slurp:
+    src: "{{ current_file.path }}"
+  register: remote_file_encoded
+
+- name: Decode and parse YAML content
+  set_fact:
+    # slurp returns base64, so we decode it and then pipe to from_yaml
+    compose_data: "{{ remote_file_encoded['content'] | b64decode | from_yaml }}"
+
+- name: Filter volumes matching suffix
+  set_fact:
+    target_volumes: "{{ compose_data.volumes.keys() | select('match', '.*' + docker_volume_suffix + '$') | list }}"
+  # Avoid error if the compose file has no 'volumes' key
+  when: compose_data.volumes is defined
+
+- name: Create mount directories on remote host
+  ansible.builtin.file:
+    path: "{{ local_docker_volume_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ vm_shared_group_name }}"
+    mode: '0775'
+  loop: "{{ target_volumes | default([]) }}"
+
+- name: Create Docker Bind Volumes
+  community.docker.docker_volume:
+    name: "{{ item }}"
+    state: present
+    driver: local
+    driver_options:
+      type: none
+      o: bind
+      device: "{{ local_docker_volume_dir }}/{{ item }}"
+  loop: "{{ target_volumes | default([]) }}"

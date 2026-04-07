@@ -1,0 +1,24 @@
+- name: Load required kernel modules (idempotent)
+  ansible.builtin.modprobe:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ kernel_modules_required }}"
+  become: true
+  register: modprobe_results
+  failed_when: false
+
+- name: Gather loaded modules
+  ansible.builtin.command: lsmod
+  register: lsmod_out
+  changed_when: false
+  become: true
+
+- name: Build kernel module status map
+  ansible.builtin.set_fact:
+    kernel_module_status: >-
+      {{
+        kernel_module_status | default({}) |
+        combine({ item: ('Loaded' if item in lsmod_out.stdout else 'Not Loaded') })
+      }}
+  loop: "{{ kernel_modules_required }}"
+

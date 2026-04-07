@@ -1,0 +1,5 @@
+*.zip
+*.whl
+.vscode
+ansible.log
+dns_check_report.txt

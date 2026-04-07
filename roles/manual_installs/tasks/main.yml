@@ -1,0 +1,57 @@
+---
+# TASK 1: Handle Archives (.tar.gz, .zip)
+- name: Install archived binary tools
+  ansible.builtin.unarchive:
+    src: "{{ item.url }}"
+    dest: "{{ item.dest_path | default(bin_install_path) }}"
+    remote_src: yes
+    extra_opts: "{{ ['--strip-components=' ~ item.strip_components] if item.strip_components is defined else [] }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ binary_tools }}"
+  when: item.is_archive | bool
+  loop_control:
+    label: "Extracting {{ item.name }}"
+
+# TASK 2: Handle Direct Binaries
+- name: Install direct binary tools
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ item.dest_path | default(bin_install_path) }}/{{ item.name }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop: "{{ binary_tools }}"
+  when: not (item.is_archive | bool)
+  loop_control:
+    label: "Downloading binary {{ item.name }}"
+
+# TASK 3: Rename extracted binaries
+- name: Rename extracted binaries if necessary
+  ansible.builtin.copy:
+    src: "{{ item.dest_path | default(bin_install_path) }}/{{ item.rename_from }}"
+    dest: "{{ item.dest_path | default(bin_install_path) }}/{{ item.name }}"
+    remote_src: yes
+    mode: '0755'
+    owner: root
+    group: root
+  loop: "{{ binary_tools }}"
+  when: 
+    - item.is_archive | default(false) | bool
+    - item.rename_from is defined
+  loop_control:
+    # Use 'default' here so the label doesn't crash on items without rename_from
+    label: "Renaming {{ item.rename_from | default('N/A') }} to {{ item.name }}"
+
+# TASK 4: Cleanup the old file after renaming
+- name: Remove original file after rename
+  ansible.builtin.file:
+    path: "{{ item.dest_path | default(bin_install_path) }}/{{ item.rename_from }}"
+    state: absent
+  loop: "{{ binary_tools }}"
+  when: 
+    - item.is_archive | default(false) | bool
+    - item.rename_from is defined
+  loop_control:
+    label: "Cleaning up {{ item.rename_from | default('N/A') }}"

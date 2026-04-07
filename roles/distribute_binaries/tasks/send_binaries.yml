@@ -1,0 +1,21 @@
+- debug:
+    msg: "{{ file_item.path }}"
+
+- name: Ensure target directory exists
+  file:
+    path: "{{ item.dest_path }}"
+    state: directory
+    owner: "{{ remote_owner }}"
+    group: "{{ remote_group }}"
+    mode: "0755"
+  become: true
+  loop: "{{ docker_project_binary_tools }}"
+
+- name: send binaries
+  ansible.builtin.copy:
+    src: "{{ file_item.path }}"
+    dest: "{{ item.dest_path }}/{{ item.file_name }}"
+    mode: "{{ item.mode }}"
+    owner: "{{ remote_owner }}"
+    group: "{{ remote_group }}"
+  loop: "{{ docker_project_binary_tools }}"

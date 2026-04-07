@@ -1,0 +1,19 @@
+- hosts: all
+  gather_facts: true
+  vars_files:
+      - ../vars/global_overrides.yml
+      - ../vars/docker_shared_vars_keycloak.yml
+  vars:
+    test_scenarios:
+      - script_path: "{{ compose_file_dir }}"
+        script_name: "./test_ansible.sh"  
+        expected_msg: "Hello, World!"
+      - script_path: "{{ compose_file_dir }}"
+        script_name: "./test_terraform.sh"
+        expected_msg: "Hello, World!"
+      - script_path: "{{ compose_file_dir }}"
+        script_name: "./test_gitea.sh"
+        expected_msg: "SUCCESS"
+  roles:
+    - role: run_test_script
+

@@ -1,0 +1,7 @@
+base_host: "archiac-"
+keycloak_host: "{{ base_host }}keycloak"
+vm_keycloak_proxy_host: "keycloakarch.{{ domain }}"
+vm_proxy_host: "proxyarch.{{ domain }}"
+vm_ansible_proxy_host: "ansiblearch.{{ domain }}"
+vm_terraform_proxy_host: "terraformarch.{{ domain }}"
+vm_gitea_proxy_host: "giteaarch.{{ domain }}"

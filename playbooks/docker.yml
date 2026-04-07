@@ -1,0 +1,18 @@
+---
+- name: Apply baseline to all hosts
+  hosts: all
+  gather_facts: yes
+  roles:
+    - common
+
+- name: Linux baseline
+  hosts: linux_docker
+  become: true
+  roles:
+    - docker_install
+
+      #- name: Windows baseline
+      #  hosts: windows
+      #  roles:
+      #    - windows_base
+      #    - security_updates

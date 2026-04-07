@@ -1,0 +1,8 @@
+{{ ansible_default_ipv4.address }} {{ step_host }}.{{ dnsmasq_domain }}
+{{ ansible_default_ipv4.address }} {{ vm_keycloak_proxy_host }}
+{{ ansible_default_ipv4.address }} {{ gitea_host }}.{{ dnsmasq_domain }}
+{{ ansible_default_ipv4.address }} {{ keycloak_host }}.{{ dnsmasq_domain }}
+{{ ansible_default_ipv4.address }} {{ vm_proxy_host }}
+{{ ansible_default_ipv4.address }} {{ vm_ansible_proxy_host }}
+{{ ansible_default_ipv4.address }} {{ vm_terraform_proxy_host }}
+{{ ansible_default_ipv4.address }} {{ vm_gitea_proxy_host }}

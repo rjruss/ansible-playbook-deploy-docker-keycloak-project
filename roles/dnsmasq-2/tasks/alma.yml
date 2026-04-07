@@ -1,0 +1,38 @@
+---
+#- name: Alma | ensure systemd-resolved disabled
+#  ansible.builtin.systemd:
+#    name: systemd-resolved
+#    state: stopped
+#    enabled: no
+#  ignore_errors: true
+
+- name: Alma | enable dnsmasq in NetworkManager
+  ansible.builtin.lineinfile:
+    path: /etc/NetworkManager/NetworkManager.conf
+    insertafter: '^\[main\]'
+    regexp: "^dns="
+    line:
+      "dns=dnsmasq"
+      #  notify: restart NetworkManager
+
+- name: Update additional dnsmasq hosts
+  template:
+    src: banner_add_hosts.j2
+    dest: /etc/banner_add_hosts
+
+- name: Alma | configure dnsmasq
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
+    dest: /etc/NetworkManager/dnsmasq.d/dnsmasq.conf
+  notify: restart NetworkManager
+
+- name: Alma | ensure dnsmasq standalone service is disabled
+  ansible.builtin.systemd:
+    name: dnsmasq
+    state: stopped
+    enabled: no
+
+- name: Force restart NetworkManager
+  ansible.builtin.service:
+    name: NetworkManager
+    state: restarted

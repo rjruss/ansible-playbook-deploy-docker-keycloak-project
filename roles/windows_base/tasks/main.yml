@@ -1,0 +1,19 @@
+---
+- name: Show Windows facts
+  debug:
+    msg: "Windows product: {{ ansible_facts['product_name'] | default('unknown') }} Version: {{ ansible_facts['distribution_version'] | default(ansible_facts['os_version'] | default('unknown')) }}"
+
+- name: Install Chocolatey
+  win_chocolatey:
+    name: chocolatey
+    state: present
+  when: choco_install
+
+- name: Install Chocolatey packages
+  win_chocolatey:
+    name: "{{ item.choco_name | default(item.name) }}"
+    state: present
+  loop: "{{ windows_packages | default([]) }}"
+
+- name: Windows features
+  import_tasks: windows_features.yml

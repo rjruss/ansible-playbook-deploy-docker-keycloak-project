@@ -1,0 +1,16 @@
+---
+- name: Multi-Server User and App Deployment
+  hosts: all
+  become: true
+
+  pre_tasks:
+    - name: Ensure ACL package is installed for become_user
+      ansible.builtin.package:
+        name: acl
+        state: present
+
+  roles:
+    - role: manage_users
+      tags: ["provision", "users"]
+    - role: app_config
+      tags: ["deploy", "git"]

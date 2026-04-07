@@ -1,0 +1,10 @@
+# roles/my_scripts/vars/main.yml
+ordered_scripts:
+  - name: "Check Hosts"
+    path: "/srv/docker_config/ansible-terraform-nginx-keycloak-gitea-postgres-stepca-docker/check_hosts.sh"
+    run_as: "root"
+    args: ""
+#  - name: "Clear Cache"
+#    path: "/home/dockeruser1/scripts/clear_cache.py"
+#    run_as: "dockeruser1"
+#    args: "--silent"

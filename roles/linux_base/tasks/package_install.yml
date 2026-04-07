@@ -1,0 +1,8 @@
+---
+- name: Determine package manager
+  set_fact:
+    pkg_mgr: "{{ ansible_facts['pkg_mgr'] | default(ansible_facts['ansible_pkg_mgr'] | default('')) }}"
+
+- name: Debug distro
+  debug:
+    msg: "Distro={{ ansible_facts['distribution'] }} family={{ ansible_facts['os_family'] }} version={{ ansible_facts['distribution_version'] }} pkg_mgr={{ pkg_mgr }}"

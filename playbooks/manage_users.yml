@@ -1,0 +1,6 @@
+---
+- name: Fleet-wide User Management
+  hosts: all
+  become: true
+  roles:
+    - manage_users

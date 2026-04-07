@@ -1,0 +1,25 @@
+---
+- name: Slurp {{ current_file.path }}
+  ansible.builtin.slurp:
+    src: "{{ current_file.path }}"
+  register: net_file_b64
+
+- name: Parse and Filter Networks
+  set_fact:
+    current_nets: "{{ net_file_b64['content'] | b64decode | from_yaml }}"
+
+- name: Create Docker Networks
+  community.docker.docker_network:
+    name: "{{ item }}"
+    state: present
+  loop: "{{ current_nets.networks.keys() | select('match', '.*' + docker_network_suffix + '$') | list }}"
+  when: current_nets.networks is defined
+  register: net_creation_results
+
+- name: Accumulate Subnets
+  set_fact:
+    docker_subnets_accumulated: >-
+      {{ docker_subnets_accumulated | default([]) + 
+         (net_creation_results.results | map(attribute='network.IPAM.Config') | flatten | map(attribute='Subnet') | list) 
+      }}
+  when: net_creation_results.results is defined

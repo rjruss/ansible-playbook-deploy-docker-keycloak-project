@@ -1,0 +1,12 @@
+---
+- name: Include OS-specific DNS setup
+  ansible.builtin.include_tasks: "{{ item }}"
+  loop:
+    - ubuntu.yml
+    - alma.yml
+    - arch.yml
+  when: >
+    (item == 'ubuntu.yml' and ansible_facts['os_family'] == 'Debian') or
+    (item == 'alma.yml' and ansible_facts['os_family'] == 'RedHat') or
+    (item == 'arch.yml' and ansible_facts['distribution'] == 'Archlinux')
+

@@ -1,0 +1,7 @@
+base_host: "hawalma1-"
+keycloak_host: "{{ base_host }}keycloak1"
+vm_keycloak_proxy_host: "keycloakiac1.{{ domain }}"
+vm_proxy_host: "proxy1.{{ domain }}"
+vm_ansible_proxy_host: "ansible1.{{ domain }}"
+vm_terraform_proxy_host: "terraform1.{{ domain }}"
+vm_gitea_proxy_host: "gitea1.{{ domain }}"
